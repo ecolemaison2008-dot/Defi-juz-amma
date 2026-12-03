@@ -322,7 +322,7 @@ var SUR=[["الفاتحة",7],["الناس",6],["الفلق",5],["الإخلاص
 function mult(a){return a>=21?3:a>=15?2:1}
 var LIST=SUR.map(function(x,i){return{num:i+1,name:x[0],ayat:x[1],m:mult(x[1]),pts:x[1]*mult(x[1])}}).sort(function(a,b){return a.ayat-b.ayat||a.num-b.num});
 var BL=5, NB=Math.ceil(LIST.length/BL), GAP=7, TOTAL_MAX=1464;
-var T=[0,100,250,500,750,1000,1250,TOTAL_MAX];
+var T=[0,100,300,500,750,1000,1250,TOTAL_MAX];
 
 var ART={
 bill:'<svg class="art" viewBox="0 0 140 104" aria-hidden="true"><g transform="rotate(-8 70 52)"><rect x="16" y="20" width="108" height="60" rx="8" fill="#9AD3B0" stroke="#14684A" stroke-width="3"/><rect x="24" y="28" width="92" height="44" rx="5" fill="none" stroke="#14684A" stroke-width="1.5" stroke-dasharray="4 3"/><circle cx="70" cy="50" r="17" fill="#14684A"/><text x="70" y="57" text-anchor="middle" font-family="Lalezar, Cairo, sans-serif" font-size="21" fill="#FFFFFF">10$</text><circle cx="34" cy="38" r="4" fill="#14684A"/><circle cx="106" cy="62" r="4" fill="#14684A"/></g><ellipse cx="112" cy="90" rx="16" ry="6" fill="#C98A0B"/><rect x="96" y="82" width="32" height="8" fill="#F2B31F"/><ellipse cx="112" cy="82" rx="16" ry="6" fill="#F7CB4D" stroke="#8A5A00" stroke-width="1.5"/><ellipse cx="112" cy="74" rx="16" ry="6" fill="#C98A0B"/><rect x="96" y="66" width="32" height="8" fill="#F2B31F"/><ellipse cx="112" cy="66" rx="16" ry="6" fill="#F7CB4D" stroke="#8A5A00" stroke-width="1.5"/></svg>',
@@ -336,7 +336,7 @@ party:'<svg class="art" viewBox="0 0 140 104" aria-hidden="true"><path d="M50 66
 
 var BASE_REWARDS=[
  {key:'100',th:100,c:'#14684A',t:'#DDF1E6',tt:'#0F5139',num:'100',unit:'نقطة',name:'10 دولارات',sub:'مكافأتك الأولى',short:'10 دولارات',art:'bill'},
- {key:'250',th:250,c:'#1F6FB5',t:'#DCEBF8',tt:'#12466F',num:'250',unit:'نقطة',name:'15 دولارًا',sub:'مكافأتك الثانية',short:'15 دولارًا',art:'piggy'},
+ {key:'250',th:300,c:'#1F6FB5',t:'#DCEBF8',tt:'#12466F',num:'300',unit:'نقطة',name:'15 دولارًا',sub:'مكافأتك الثانية',short:'15 دولارًا',art:'piggy'},
  {key:'500',th:500,c:'#DB6A1F',t:'#FFE6D2',tt:'#8F3A06',num:'500',unit:'نقطة',name:'بيتزا',sub:'في المطعم',short:'بيتزا',art:'pizza'},
  {key:'750',th:750,c:'#B5233A',t:'#FADDE1',tt:'#7E1424',num:'750',unit:'نقطة',name:'السينما',sub:'نخرج إلى قاعة السينما',short:'سينما',art:'cinema'},
  {key:'1000',th:1000,c:'#4B2F97',t:'#E7E0F7',tt:'#3A2380',num:'1000',unit:'نقطة',name:'لعبة الليزر',sub:'نخرج للعب لعبة الليزر',short:'ليزر',art:'laser'},
@@ -590,7 +590,7 @@ function renderProgress(c){
     var r=REWARDS[i],lo=T[i],hi=T[i+1];
     var p=Math.max(0,Math.min(1,(c.pts-lo)/(hi-lo)));
     segs+='<div class="seg" style="--c:'+r.c+'"><i style="width:'+(p*100).toFixed(1)+'%"></i></div>';
-    marks+='<div class="mark" style="--c:'+r.tt+'"><b>'+(r.key==='final'?'38':r.th)+'</b><span>'+r.short+'</span></div>';
+    marks+='<div class="mark" style="--c:'+r.tt+'"><b>'+(r.key==='final'?TOTAL_MAX:r.th)+'</b><span>'+r.short+'</span></div>';
   }
   document.getElementById('progress').innerHTML='<div class="track" role="img" aria-label="'+c.pts+' نقطة">'+segs+'</div><div class="marks">'+marks+'</div>';
   var n=nextRewardObj(c);
@@ -647,8 +647,8 @@ function blockCard(){
   var foot;
   if(rec===items.length){
     var u=state.b[k]&&state.b[k].u,left=u?daysBetween(today(),u):0;
-    var hint=left>0
-      ?'اكتملت السور. المراجعة الشاملة مقترحة بعد '+daysTxt(left)+' ('+fmt(u)+')، والقرار للأهل.'
+    var hint=false
+      ?''
       :'اكتملت السور. راجع السور مع '+esc(P.child)+'، أو افتح المجموعة التالية متى شئت.';
     var nextLbl=k<NB-1?'فتح المجموعة التالية':'إنهاء التحدّي';
     foot='<div class="foot"><span class="hint">'+hint+'</span><button class="btn" data-act="review" data-k="'+k+'">'+LOCK+'مراجعة المجموعة</button><button class="btn ghost" data-act="pass" data-k="'+k+'">'+LOCK+nextLbl+'</button></div>';
@@ -692,9 +692,9 @@ function viewParents(){
   var c=calc(),left=NB-c.passed,paceHtml;
   if(c.toLearn===0&&left===0)paceHtml='<p>كل المجموعات منتهية.</p>';
   else paceHtml='<ul>'+[2,3].map(function(rate){
-    var days=Math.ceil(c.toLearn/rate)+GAP*left;
+    var days=Math.ceil(c.toLearn/rate);
     return'<li>بوتيرة '+(rate===2?'آيتين':'3 آيات')+' في اليوم: حوالي '+fmt(addDays(today(),days))+'</li>';
-  }).join('')+'</ul><p class="hint" style="margin-top:6px">التقدير يحسب '+ayatTxt(c.toLearn)+' بقيت للحفظ، و'+daysTxt(GAP)+' انتظار مقترحة قبل كل مراجعة.</p>';
+  }).join('')+'</ul><p class="hint" style="margin-top:6px">التقدير يحسب '+ayatTxt(c.toLearn)+' بقيت للحفظ، دون احتساب أيام انتظار: الأهل هم من يقرّر وقت المراجعة والانتقال.</p>';
   var bk=store.lastBackup?'آخر نسخة احتياطية: '+fmt(store.lastBackup)+'.':'لم تُحفَظ نسخة احتياطية بعد.';
   return''
   +'<section class="card"><h2>الملف: '+esc(P.child)+'</h2><p>الوليّ: '+esc(P.parent)+'. عدد الأطفال على هذا الجهاز: '+store.profiles.length+'.</p><div class="row"><button class="btn ghost" data-act="addchild">تسجيل طفل جديد</button><button class="btn ghost" data-act="profiles">تبديل الطفل</button></div></section>'
@@ -760,7 +760,7 @@ function guideHTML(){
    ['اختيار سورة من المجموعة الحالية','السور مقسَّمة إلى مجموعات من 5 سور، من الأقصر إلى الأطول. داخل المجموعة اختر السورة التي يبدأ بها الطفل، أو دعه يختارها. لا تُفتح المجموعة التالية قبل إتمام السور الخمس، وفي النهاية تُحفظ السور الـ38 كلها.'],
    ['الضغط على «أنا جاهز»','عندما يشعر الطفل أنه حفظ السورة اطلب منه أن يضغط على الزر. تتحول البطاقة إلى اللون الأزرق وتنتظر تسميعه أمامك.'],
    ['التسميع أمام الوليّ','اطلب من الطفل أن يسمّع السورة عن ظهر قلب دون مساعدة. إذا أتقنها فاضغط «اعتماد التسميع» واكتب رمزك، فتُضاف النقاط فورًا. وإن تعثّر فاترك السورة جاهزة ودعه يحاول مرة أخرى.'],
-   ['الانتقال إلى المجموعة التالية','عند اكتمال السور الخمس يقرّر الأهل وقت الانتقال. المراجعة الشاملة مقترحة بعد 7 أيام: اطلب من الطفل أن يسمّع السور كلها دون مساعدة، وعلّم السور التي تعثّر فيها لتُعاد وحدها. وإن رأيت الانتقال مباشرة فاضغط «فتح المجموعة التالية» واكتب رمزك، دون مراجعة.'],
+   ['الانتقال إلى المجموعة التالية','عند اكتمال السور الخمس يقرّر الأهل وقت الانتقال. المراجعة الشاملة اختيارية والقرار للأهل: اطلب من الطفل أن يسمّع السور كلها دون مساعدة، وعلّم السور التي تعثّر فيها لتُعاد وحدها. وإن رأيت الانتقال مباشرة فاضغط «فتح المجموعة التالية» واكتب رمزك، دون مراجعة.'],
    ['الجوائز','عندما تصل النقاط إلى جائزة تُفتح في قسم «الجوائز». أعطِ الجائزة للطفل ثم اضغط «تم استلامها» واكتب رمزك. في «مسيرتي» ترى نسبة القرب من كل جائزة. وعند التسجيل اكتب الجائزة التي تناسب أسرتك لكل عتبة من النقاط، ويمكنك تعديلها من قسم «الأهل».'],
    ['حفظ نسخة احتياطية','التقدّم محفوظ في متصفح الجهاز. استعمل دائمًا الجهاز والمتصفح نفسيهما، وانسخ نسخة احتياطية مرة كل شهر من قسم «الأهل».']
   ];
