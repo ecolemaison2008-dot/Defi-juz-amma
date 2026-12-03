@@ -175,6 +175,8 @@ details.grp .rows{margin:0;padding:0 12px 12px}
 .steps li{counter-increment:st;position:relative;padding-inline-start:44px;font-size:15px}
 .steps li::before{content:counter(st);position:absolute;inset-inline-start:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
 .steps b{display:block;font-size:16px;color:var(--teal)}
+.rulebtn{margin-inline-start:auto;border:2px solid var(--teal);background:#fff;color:var(--teal);border-radius:99px;padding:0 12px;min-height:30px;font-weight:800;font-size:13px;cursor:pointer}
+.ptable tr.tot td{background:var(--x2);font-weight:800}
 .ptable{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}
 .ptable td,.ptable th{border:1px solid var(--line);padding:4px 8px;text-align:center}
 .ptable th{background:var(--x2)}
@@ -445,6 +447,28 @@ function status(i){
   if(e.st===1)return'ready';
   return e.redo?'redo':'active';
 }
+function blockPts(k){
+  var got=0,max=0;
+  blockItems(k).forEach(function(s){max+=s.pts;if(E(s.num).f)got+=s.pts});
+  return{got:got,max:max};
+}
+function ruleHTML(){
+  var c=calc(),rows='',k;
+  for(k=0;k<NB;k++){var b=blockPts(k);rows+='<tr><td>المجموعة '+(k+1)+'</td><td><b>'+b.got+'</b> / '+b.max+'</td></tr>'}
+  rows+='<tr><td>مكافآت (50 نقطة لكل 10 سور)</td><td><b>+'+c.bonus+'</b></td></tr><tr class="tot"><td>المجموع</td><td><b>'+c.pts+'</b> نقطة</td></tr>';
+  return'<h2>قاعدة النقاط</h2><p>كل آية بنقطة. وتتضاعف النقاط في السور الطويلة:</p>'
+   +'<table class="ptable"><tr><th>عدد الآيات</th><th>نقاط كل آية</th><th>مثال</th></tr><tr><td>من 1 إلى 14</td><td>نقطة</td><td>5 آيات = 5 نقاط</td></tr><tr><td>من 15 إلى 20</td><td>نقطتان</td><td>19 آية = 38 نقطة</td></tr><tr><td>21 فأكثر</td><td>3 نقاط</td><td>40 آية = 120 نقطة</td></tr></table>'
+   +'<div class="gbox">تُحسب نقاط السورة عندما يعتمد الأهل تسميعها برمزهم. مكافأة 50 نقطة عند السورة العاشرة والعشرين والثلاثين. النقاط تتراكم ولا تُنفق.</div>'
+   +'<h3 style="margin:12px 0 4px;font-size:16px">نقاط '+esc(P?P.child:'')+' في كل مجموعة</h3><table class="ptable">'+rows+'</table>'
+   +'<div class="row" style="margin-top:12px"><button class="btn" id="rlX" type="button">إغلاق</button></div>';
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest&&ev.target.closest('[data-act=rule]');
+  if(!b)return;
+  openModal(ruleHTML());
+  document.getElementById('rlX').onclick=closeModal;
+  var dl=document.querySelector('.dlg');if(dl)dl.scrollTop=0;window.scrollTo(0,window.scrollY);
+});
 function calc(){
   var scored=0,pts=0,recited=0,toLearn=0,passed=0,k;
   LIST.forEach(function(s){var e=E(s.num);if(e.f){scored++;pts+=s.pts}if(e.st===2)recited++;else toLearn+=s.ayat});
@@ -551,6 +575,7 @@ function renderProgress(c){
   document.getElementById('progress').innerHTML='<div class="track" role="img" aria-label="'+c.pts+' نقطة">'+segs+'</div><div class="marks">'+marks+'</div>';
   var n=nextRewardObj(c);
   document.getElementById('nextBox').innerHTML=n?'<span>الجائزة القادمة:</span><b>'+n.name+'</b><em>'+leftTxt(n,c)+'</em>':'<b>كل الجوائز مفتوحة</b>';
+  document.getElementById('nextBox').innerHTML+='<button type="button" class="rulebtn" data-act="rule">قاعدة النقاط</button>';
 }
 
 function rowHTML(i){
@@ -610,7 +635,7 @@ function blockCard(){
   }else{
     foot='<div class="foot"><span class="hint">'+rec+' من '+items.length+' سور مسمَّعة. بعد تسميعها كلها يقرّر الأهل فتح المجموعة التالية.</span></div>';
   }
-  return'<section class="card blk"><h2>المجموعة '+(k+1)+' من '+NB+'</h2><div class="meta">'+sourTxt(items.length)+' · '+ayatTxt(ay)+'</div><div class="rows">'+rows+'</div>'+foot+'</section>';
+  return'<section class="card blk"><h2>المجموعة '+(k+1)+' من '+NB+'</h2><div class="meta">'+sourTxt(items.length)+' · '+ayatTxt(ay)+' · نقاط المجموعة: <b>'+blockPts(k).got+' / '+blockPts(k).max+'</b></div><div class="rows">'+rows+'</div>'+foot+'</section>';
 }
 
 function viewHome(){var c=calc();return nextCard(c)+blockCard()+pathCard(c)}
@@ -623,7 +648,7 @@ function viewAll(){
     if(blockPassed(k))tag='<span class="tag ok">'+CHECK+(state.b[k]&&state.b[k].skip?'منتهية':'تمت المراجعة')+'</span>';
     else if(k===cur)tag='<span class="tag open">الحالية</span>';
     else tag='<span class="tag lock">'+LOCK+'مقفلة</span>';
-    out+='<details class="grp"'+(k===cur?' open':'')+'><summary><span>المجموعة '+(k+1)+' · '+sourTxt(items.length)+'</span>'+tag+'</summary><div class="rows">'+rows+'</div></details>';
+    out+='<details class="grp"'+(k===cur?' open':'')+'><summary><span>المجموعة '+(k+1)+' · '+sourTxt(items.length)+' · <b>'+blockPts(k).got+' / '+blockPts(k).max+'</b> نقطة</span>'+tag+'</summary><div class="rows">'+rows+'</div></details>';
   }
   return out;
 }
