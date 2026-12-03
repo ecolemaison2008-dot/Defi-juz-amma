@@ -43,6 +43,25 @@ h1,h2,h3,p{margin:0}
 .reg .hero .in{padding-bottom:28px}
 
 /* progress */
+.lg-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lg-top h2{margin:0}
+.lg-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0;font-size:13px;font-weight:700}
+.lg-sw:before{content:"";display:inline-block;width:16px;height:12px;margin-inline-end:6px;border:1px solid #8FA8A6;background:#fff;vertical-align:-1px}
+.lg-sw.t2:before{background:#DCEEEB}.lg-sw.t3:before{background:#B4DAD4}.lg-sw.bn:before{background:#FFF1C4}
+.lg-wrap{overflow-x:auto}
+.lgt{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
+.lgt th{background:#0B1F4D;color:#fff;padding:6px 4px;font-size:13px;border:1px solid #8FA8A6}
+.lgt td{padding:3px 4px;border:1px solid #8FA8A6}
+.lgt td.lg-n{font-weight:800;font-size:15px}.lgt td.t2{background:#DCEEEB}.lgt td.t3{background:#B4DAD4}
+.lgt tr.lg-ok td:first-child{background:#CDEBD8}
+.lgt tr.lg-end td{border-bottom:2px solid #0B1F4D}
+.lgt td.lg-x{background:#E3EAE9}
+.lgt td.lg-g{font-weight:800;direction:ltr}
+.lgt tr.lg-bonus td{background:#FFF1C4;font-weight:800}
+.lgt small{color:#3A4A4F}
+.lg-note{font-size:12px;color:var(--muted);margin:8px 0 0}
+@media(max-width:600px){body:not(.pc) .card.lg{padding:10px 6px}body:not(.pc) .lgt{font-size:12px}body:not(.pc) .lgt th{font-size:10.5px;padding:4px 1px}body:not(.pc) .lgt td{padding:3px 1px}body:not(.pc) .lgt td.lg-n{font-size:13px}body:not(.pc) .lgt small{font-size:10px}}
+@media print{header,.progress,.tabs,.tools,#jserr,.lg-print,.lg-note,.toast{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}.card{border:0;padding:0}.lgt{font-size:12px}.lgt td{padding:1px 3px}.lgt tr{break-inside:avoid}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
 .progress{margin-top:-32px;position:relative;padding:12px 14px}
 .reg .wrap{padding-top:16px}
@@ -282,6 +301,7 @@ body.phone .reward .ra svg{max-height:64px;width:auto}
     <button class="tab" role="tab" data-act="tab" data-tab="all">السور</button>
     <button class="tab" role="tab" data-act="tab" data-tab="rewards">الجوائز</button>
     <button class="tab" role="tab" data-act="tab" data-tab="parents">الأهل</button>
+    <button class="tab" role="tab" data-act="tab" data-tab="log">السجلّ</button>
     <button class="tab" role="tab" data-act="tab" data-tab="guide">القواعد</button>
   </nav>
   <div class="tools"><div class="kids" id="kids"></div>
@@ -750,7 +770,28 @@ function guideHTML(){
   +'<div class="gbox">مكافأة 50 نقطة عند السورة العاشرة والعشرين والثلاثين. النقاط تتراكم ولا تُنفق.</div>';
 }
 function viewGuide(){return'<section class="card"><h2>القواعد وطريقة العمل</h2>'+guideHTML()+'</section>'}
-var VIEWS={home:viewHome,all:viewAll,rewards:viewRewards,parents:viewParents,guide:viewGuide};
+function viewLog(){
+  var rows='',gotCum=0,maxCum=0,scored=0,i,k,b;
+  for(i=0;i<LIST.length;i++){
+    var sr=LIST[i],e=E(sr.num),got=!!e.f;
+    k=Math.floor(i/BL);var end=(i%BL===BL-1)||i===LIST.length-1;
+    if(got){gotCum+=sr.pts;scored++}maxCum+=sr.pts;
+    var tier=sr.m===3?' t3':sr.m===2?' t2':'';
+    rows+='<tr class="'+(got?'lg-ok':'')+(end?' lg-end':'')+'"><td>'+sr.num+'</td><td class="lg-n'+tier+'">'+sr.name+'</td><td>'+sr.ayat+'</td><td>'+(got?'<b>'+sr.pts+'</b>':sr.pts)+(sr.m>1?' <small>×'+sr.m+'</small>':'')+'</td><td>'+(got?fmt(e.f):'')+'</td>';
+    if(end){b=blockPts(k);rows+='<td class="lg-g">'+b.got+' / '+b.max+'</td><td class="lg-g">'+gotCum+' / '+maxCum+'</td>'}
+    else rows+='<td class="lg-x"></td><td class="lg-x"></td>';
+    rows+='</tr>';
+    if((i+1)%10===0&&i<30){
+      var bon=scored>=i+1;gotCum+=bon?50:0;maxCum+=50;
+      rows+='<tr class="lg-bonus'+(bon?' lg-ok':'')+'"><td colspan="3">مكافأة السورة '+(i+1)+'</td><td>+50</td><td></td><td></td><td class="lg-g">'+gotCum+' / '+maxCum+'</td></tr>';
+    }
+  }
+  return'<section class="card lg"><div class="lg-top"><h2>سجلّ الحفظ</h2><button class="btn alt lg-print" type="button" onclick="window.print()">طباعة</button></div>'
+   +'<p class="lg-leg"><span class="lg-sw">1–14 آية: نقطة لكل آية</span><span class="lg-sw t2">15–20: ×2</span><span class="lg-sw t3">21 فأكثر: ×3</span><span class="lg-sw bn">مكافأة 50 نقطة عند السورة 10 و20 و30</span></p>'
+   +'<div class="lg-wrap"><table class="lgt"><thead><tr><th>الرقم</th><th>السورة</th><th>الآيات</th><th>النقاط</th><th>تاريخ الاعتماد</th><th>مجموع المجموعة</th><th>المجموع الكلي</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+   +'<p class="lg-note">يُحسب الجدول تلقائيًا من تقدّم '+P.child+'. الرقم الأول = ما تحقّق، والثاني = الحدّ الأقصى.</p></section>';
+}
+var VIEWS={home:viewHome,all:viewAll,rewards:viewRewards,parents:viewParents,log:viewLog,guide:viewGuide};
 function setSync(){
   var el=document.getElementById('sync'),msg='',warn=false;
   if(!P){msg=''}
